@@ -2,7 +2,7 @@ Writeup for https://github.com/MrFo2sh/SW-SEC-section-11/tree/main
 
 ### Recon
 First I opened the IP at http://127.0.0.1:4000
-![screenshot](images/20261128231258.png)
+![screenshot](images/Pasted%20image%2020261128231258.png)
 
 tried to login with random credentials but it gives the same error every time `401 `
 
@@ -48,12 +48,12 @@ I made a simple fuzzing using `dir-list.txt`
 ffuf -u http://127.0.0.1:4000/FUZZ -w dir-list.txt
 ```
 
-![screenshot](images/20261128224920.png)
+![screenshot](images/Pasted%20image%2020261128224920.png)
 Found  two endpoints `dev/backup` `api-docs`
 `api-docs` needs authentication to access it since it gave me `Status: 401`
 
 so i tried `dev/backup` 
-![screenshot](images/20261128225116.png)
+![screenshot](images/Pasted%20image%2020261128225116.png)
 This is information disclosure since it gave me important files
 
 `auth.js:` 
@@ -163,16 +163,16 @@ The configuration file also contained an explicit developer warning stating that
 
 ### Impact
 So first i tried to forge the JWT token to try to open `api-docs` from the information i got from `auth.js`
-![screenshot](images/20261128232151.png)
+![screenshot](images/Pasted%20image%2020261128232151.png)
 
 The token I got is `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwibmFtZSI6ImFkbWluIiwicm9sZSI6ImFkbWluIn0.Rqbsw_Ijy-qJvtV8O4YBhqVzOYkEfbfr61o3tKsnQtM`
 
 i tried it 
 Before (without the token):
-![screenshot](images/20261128233501.png)
+![screenshot](images/Pasted%20image%2020261128233501.png)
 
 After( with the token):
-![screenshot](images/20261128233555.png)
+![screenshot](images/Pasted%20image%2020261128233555.png)
 Gave me: 
 ```json
 {
@@ -241,24 +241,24 @@ Gave me:
 Second Flag: **`FLAG{misconfig_swagger_exposed}`**
 
 Since I'm in as an admin and we are in a **REST API** environment i try basic admin endpoint
-![screenshot](images/20261128233648.png)
+![screenshot](images/Pasted%20image%2020261128233648.png)
 Third Flag: **`FLAG{crypto_jwt_forge_admin}`**
 Also tried endpoint fuzzing with the token 
 Made a file with nano called `req.txt`
-![screenshot](images/20261128233937.png)
+![screenshot](images/Pasted%20image%2020261128233937.png)
 Started fuzzing using ffuf with the given wordlist `dir-list.txt`
 ```bash
 ffuf -request req.txt -request-proto http -w dir-list.txt:FUZZ
 ```
 
-![screenshot](images/20261128234353.png)
+![screenshot](images/Pasted%20image%2020261128234353.png)
 
 Got only `/api/admin`. I already tried it 
 
 Now let's use the information inside it; we have two more endpoints `/api/admin/search` `/api/admin/users` 
 
 tried `/api/admin/users` first
-![screenshot](images/20261129003623.png)
+![screenshot](images/Pasted%20image%2020261129003623.png)
 Gave me usernames alongside their roles and ids
 ```json
 {
@@ -333,19 +333,19 @@ Gave me usernames alongside their roles and ids
 I noticed `/search` has a parameter `q` so we will use it like this 
 `/api/admin/search?q=hi`  
 
-![screenshot](images/20261128234959.png)So since it's really searching, I will try to find an SQLi in it.
+![screenshot](images/Pasted%20image%2020261128234959.png)So since it's really searching, I will try to find an SQLi in it.
 
-![screenshot](images/20261128235105.png)I used single quote and it gave me a `500 Internal Server Error`, so I think there exists an SQLi
+![screenshot](images/Pasted%20image%2020261128235105.png)I used single quote and it gave me a `500 Internal Server Error`, so I think there exists an SQLi
 let's try sqlmap
 first i made a file with the request in `sqlrequest.txt`
-![screenshot](images/20261128235341.png)
+![screenshot](images/Pasted%20image%2020261128235341.png)
 
 I used 
 ```bash
 sqlmap -r sqlrequest.txt --dump --level=5 --level=3 --batch
 ```
 It was a UNION-based SQL injection 
-![screenshot](images/20261128235818.png)
+![screenshot](images/Pasted%20image%2020261128235818.png)
 Fourth Flag:**`FLAG{sqli_user_table_dump}`**
 I also found some users with their password hashes
 It's explicitly an `md5` so i know how i will break it
@@ -372,7 +372,7 @@ then `MD5(p3pp3r_v1_authvaulthello)` --> The hash
 we will use john the ripper to crack this
 
 I put the hashes in a file 
-![screenshot](images/20261129001306.png)
+![screenshot](images/Pasted%20image%2020261129001306.png)
 
 But John cracks the hashes this format 
 `user1:$dynamic_4$(The MD5 Hash)$(The pepper)`
@@ -384,16 +384,16 @@ Breaking that down:
 - last field — the pepper string
 - 
 So i transformed it to this 
-![screenshot](images/20261129002948.png)
+![screenshot](images/Pasted%20image%2020261129002948.png)
 
 now lets use john the ripper 
 `john --format=dynamic_4 --wordlist=/home/zgxed/rockyou.txt john-input.txt`
 then `john --show --format=dynamic_4 john-input.txt`
-![screenshot](images/20261129003053.png)it cracked a hash and gave me credentials 
+![screenshot](images/Pasted%20image%2020261129003053.png)it cracked a hash and gave me credentials 
 mjones: sunshine
 
 let's try these credentials 
-![screenshot](images/20261129003241.png)Fifth and final flag: **`FLAG{crypto_weak_hash_cracked}`**
+![screenshot](images/Pasted%20image%2020261129003241.png)Fifth and final flag: **`FLAG{crypto_weak_hash_cracked}`**
 
 ### Findings
 #### Flags
