@@ -50,6 +50,7 @@ ffuf -u http://127.0.0.1:4000/FUZZ -w dir-list.txt
 
 ![screenshot](images/Pasted%20image%2020261128224920.png)
 Found  two endpoints `dev/backup` `api-docs`
+
 `api-docs` needs authentication to access it since it gave me `Status: 401`
 
 so i tried `dev/backup` 
@@ -164,6 +165,8 @@ The configuration file also contained an explicit developer warning stating that
 ### Impact
 So first i tried to forge the JWT token to try to open `api-docs` from the information i got from `auth.js`
 ![screenshot](images/Pasted%20image%2020261128232151.png)
+
+I forged it through https://www.jwt.io/
 
 The token I got is `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwibmFtZSI6ImFkbWluIiwicm9sZSI6ImFkbWluIn0.Rqbsw_Ijy-qJvtV8O4YBhqVzOYkEfbfr61o3tKsnQtM`
 
